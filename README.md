@@ -2,6 +2,19 @@
 
 A Windows-first, local-only activity and focus tracker. Built with Rust, SQLite, Tauri 2, React and TypeScript. No accounts, telemetry, network services, screenshots, input hooks, or clipboard access.
 
+## Download and install
+
+Download the Windows x64 installer from the [latest GitHub release](https://github.com/standrew0x/focus-tracker/releases/latest). Under **Assets**, select `Focus Tracker_0.1.3_x64-setup.exe`; the source-code ZIP files are for developers.
+
+1. Run the downloaded installer and follow the setup prompts.
+2. Open **Focus Tracker** from the Windows Start menu.
+3. Complete onboarding, choose your privacy settings, and consent to activity tracking.
+4. Use the dashboard to review activity or start a session in the Focus view.
+
+No Node.js, Rust, or Git installation is required. This release is for x64 Windows PCs; macOS, Linux, and native ARM64 builds are not provided. The installer is not code-signed, so Windows may display an unknown-publisher or SmartScreen warning. Download only from this repository's release page and proceed only if you trust the app. Each release includes `SHA256SUMS.txt` to verify the installer.
+
+Tracking data stays on your PC. Closing the main window keeps the app running in the system tray; choose **Quit** from the tray menu to exit. Tracking can be paused in the app, and Windows startup is off by default.
+
 ## Architecture
 
 - `src-tauri/src/platform.rs`: Windows foreground process, optional title, last-input timestamp, desktop availability, and full-screen grayscale control. Replaceable OS adapter.
