@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Local main window; no network or filesystem access from the webview",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:window:allow-minimize"]
+}

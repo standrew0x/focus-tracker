@@ -1,0 +1,14 @@
+import { DatabaseSync } from 'node:sqlite';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const db=new DatabaseSync(process.argv[2]??'test-results/native-data/activity.sqlite',{readOnly:true});
+assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+const focus=JSON.parse(db.prepare('SELECT data FROM focus_sessions ORDER BY id DESC LIMIT 1').get().data);
+assert.equal(focus.elapsed,60000);assert.equal(focus.status,'complete');assert.equal(focus.goal_status,'yes');
+const allocation=db.prepare('SELECT SUM(ended_at-started_at) AS duration FROM activity_sessions WHERE focus_id=?').get(focus.id).duration;
+assert.equal(allocation,60000);
+assert.equal(db.prepare('SELECT COUNT(*) AS count FROM activity_sessions WHERE window_title IS NOT NULL').get().count,0);
+assert.equal(db.prepare('SELECT COUNT(*) AS count FROM (SELECT started_at,LAG(ended_at) OVER (ORDER BY started_at) AS previous_end FROM activity_sessions) WHERE started_at<previous_end').get().count,0);
+assert.equal(JSON.parse(db.prepare('SELECT data FROM user_settings WHERE id=1').get().data).tracking_enabled,false);
+const results={checkedAt:new Date().toISOString(),integrity:'ok',elapsedMs:focus.elapsed,allocatedMs:allocation,reflection:focus.goal_status,overlappingIntervals:0,savedWindowTitles:0,trackingPaused:true};
+db.close();fs.writeFileSync('test-results/persistence-verification.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results,null,2));

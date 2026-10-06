@@ -1,0 +1,6 @@
+{
+  "identifier": "reminder",
+  "description": "Reminder receives local notification events only",
+  "windows": ["reminder"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

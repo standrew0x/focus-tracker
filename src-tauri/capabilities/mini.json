@@ -1,0 +1,6 @@
+{
+  "identifier": "mini",
+  "description": "Compact focus timer with permission to move its own window",
+  "windows": ["mini"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}
