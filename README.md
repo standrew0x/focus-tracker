@@ -4,7 +4,7 @@ A Windows-first, local-only activity and focus tracker. Built with Rust, SQLite,
 
 ## Download and install
 
-Download the Windows x64 installer from the [latest GitHub release](https://github.com/standrew0x/focus-tracker/releases/latest). Under **Assets**, select `Focus Tracker_0.1.3_x64-setup.exe`; the source-code ZIP files are for developers.
+Download the Windows x64 installer from the [latest GitHub release](https://github.com/standrew0x/focus-tracker/releases/latest). Under **Assets**, select `Focus.Tracker_0.1.3_x64-setup.exe`; the source-code ZIP files are for developers.
 
 1. Run the downloaded installer and follow the setup prompts.
 2. Open **Focus Tracker** from the Windows Start menu.
