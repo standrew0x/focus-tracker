@@ -1,8 +1,17 @@
-import { useState } from "react";
-import { Pause, Play, Square, Target, ArrowRight, Blend } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Pause,
+  Play,
+  Square,
+  Blend,
+  Clock3,
+  Monitor,
+  RotateCcw,
+  Check,
+} from "lucide-react";
 import { clock, duration } from "./analytics";
-import { Sessions } from "./components";
-import type { Snapshot, Focus } from "./types";
+import type { Snapshot } from "./types";
+
 type Run = (
   command: string,
   args?: Record<string, unknown>,
@@ -10,137 +19,193 @@ type Run = (
 export default function FocusView({
   data,
   run,
-  onSelect,
   connected,
+  onReview,
 }: {
   data: Snapshot;
   run: Run;
-  onSelect: (f: Focus) => void;
   connected: boolean;
+  onReview: () => void;
 }) {
-  const [minutes, setMinutes] = useState(45),
-    [name, setName] = useState(""),
-    [goal, setGoal] = useState(""),
-    [rules, setRules] = useState<Record<string, string>>({}),
-    [grayscale, setGrayscale] = useState(
-      data.settings.grayscale_during_focus,
-    ),
-    [busy, setBusy] = useState(false);
+  const [minutes, setMinutes] = useState(45);
+  const [name, setName] = useState("");
+  const [goal, setGoal] = useState("");
+  const [rules, setRules] = useState<Record<string, string>>({});
+  const [grayscale, setGrayscale] = useState(
+    data.settings.grayscale_during_focus,
+  );
+  const [busy, setBusy] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  useEffect(() => {
+    if (!confirmEnd) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setConfirmEnd(false);
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [confirmEnd]);
   const f = data.running;
+  const last = data.focuses.find((session) => session.status !== "running");
+  const validDuration =
+    Number.isInteger(minutes) && minutes >= 1 && minutes <= 720;
+  const action = async (command: string, args: Record<string, unknown>) => {
+    setBusy(true);
+    try {
+      return await run(command, args);
+    } finally {
+      setBusy(false);
+    }
+  };
   if (f)
     return (
-      <div className="focus-live">
-        <span className="tag">
-          <span className={`status-dot ${f.paused ? "paused" : ""}`} />
-          {f.paused
-            ? "Session paused"
-            : "A little less noise. A little more progress."}
-        </span>
-        <h1>{f.name}</h1>
-        <p>{f.goal || "One thing at a time."}</p>
-        <div className={`countdown ${f.paused ? "muted" : ""}`}>
-          {clock(f.planned - f.elapsed)}
+      <section
+        className={`focus-live ${f.paused ? "is-paused" : ""}`}
+        aria-label="Current focus session"
+      >
+        <div className="live-heading">
+          <span className="live-status">
+            <i className={`status-dot ${f.paused ? "paused" : ""}`} />
+            {f.paused ? "Session paused" : "Focus in progress"}
+          </span>
+          <h1>{f.name}</h1>
+          {f.goal && <p>{f.goal}</p>}
         </div>
-        <span className="eyebrow">
-          {f.paused ? "READY WHEN YOU ARE" : "TIME REMAINING"}
-        </span>
+        <div className="timer-dial">
+          <svg viewBox="0 0 300 300" aria-hidden="true">
+            <circle className="dial-track" cx="150" cy="150" r="141" />
+            <circle
+              className="dial-progress"
+              cx="150"
+              cy="150"
+              r="141"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={
+                100 * Math.min(1, Math.max(0, f.elapsed / f.planned))
+              }
+            />
+          </svg>
+          <div className="timer-readout">
+            <div className="countdown" role="timer" aria-label="Time remaining">
+              {clock(Math.max(0, f.planned - f.elapsed))}
+            </div>
+            <span>{f.paused ? "Ready when you are" : "Time remaining"}</span>
+            <small>{duration(f.planned)} session</small>
+          </div>
+        </div>
         <div className="focus-controls">
           <button
             className="primary"
+            disabled={busy}
             onClick={() =>
-              void run("focus_action", {
+              void action("focus_action", {
                 action: f.paused ? "resume" : "pause",
               })
             }
           >
-            {f.paused ? <Play size={17} /> : <Pause size={17} />}{" "}
+            {f.paused ? <Play size={17} /> : <Pause size={17} />}
             {f.paused ? "Resume" : "Pause"}
           </button>
           <button
             className="secondary"
-            onClick={() => void run("focus_action", { action: "end" })}
+            disabled={busy}
+            onClick={() => setConfirmEnd(true)}
           >
             <Square size={15} />
             End session
           </button>
-          <button
-            className="secondary"
-            onClick={() =>
-              void run("set_focus_grayscale", { enabled: !f.grayscale })
-            }
-          >
-            <Blend size={16} />
-            {f.grayscale ? "Use color" : "Black & white"}
-          </button>
         </div>
-        <p className="footnote muted">
-          {duration(f.elapsed)} observed · Sleep and lock gaps suspend the
-          timer.
+        {confirmEnd && (
+          <div
+            className="end-confirm"
+            role="group"
+            aria-label="End session confirmation"
+          >
+            <span>Finish now and review your progress?</span>
+            <button className="secondary" onClick={() => setConfirmEnd(false)}>
+              Keep focusing
+            </button>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={async () => {
+                const result = await action("focus_action", { action: "end" });
+                if (result !== undefined) setConfirmEnd(false);
+              }}
+            >
+              End and review
+            </button>
+          </div>
+        )}
+        <button
+          className="text-button grayscale-control"
+          disabled={busy}
+          aria-pressed={f.grayscale}
+          onClick={() =>
+            void action("set_focus_grayscale", { enabled: !f.grayscale })
+          }
+        >
+          <Blend size={16} />
+          Black &amp; white <span>{f.grayscale ? "On" : "Off"}</span>
+        </button>
+        <p className="live-help">
+          Minimize this window to keep a small timer on your screen.
           <br />
-          Tracking continues during a timer pause; use Pause Tracking for
-          privacy.
+          Pausing the timer keeps activity tracking on.
         </p>
-      </div>
+      </section>
     );
   return (
-    <>
-      <div className="focus-layout">
-        <section className="panel focus-setup">
-          <span className="eyebrow">
-            <Target size={15} />
-            INTENTIONAL TIME
-          </span>
-          <h2>What deserves your attention?</h2>
-          <p className="muted">Choose one thing. Give it some space.</p>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              try {
-                await run("start_focus", {
-                  input: {
-                    name,
-                    goal,
-                    minutes,
-                    allowed: Object.entries(rules)
-                      .filter(([, v]) => v === "allowed")
-                      .map(([p]) => p),
-                    distracting: Object.entries(rules)
-                      .filter(([, v]) => v === "distracting")
-                      .map(([p]) => p),
-                    grayscale,
-                  },
-                });
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <label>
-              Session name
-              <input
-                autoFocus
-                required
-                maxLength={200}
-                placeholder="Edit Pinecone video"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-            <label>
-              Optional goal
-              <textarea
-                maxLength={2000}
-                placeholder="What would meaningful progress look like?"
-                value={goal}
-                onChange={(e) => setGoal(e.target.value)}
-              />
-            </label>
-            <label>Duration</label>
+    <div className="focus-layout">
+      <section className="focus-setup">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!validDuration || busy) return;
+            await action("start_focus", {
+              input: {
+                name: name.trim(),
+                goal: goal.trim(),
+                minutes,
+                allowed: Object.entries(rules)
+                  .filter(([, v]) => v === "allowed")
+                  .map(([p]) => p),
+                distracting: Object.entries(rules)
+                  .filter(([, v]) => v === "distracting")
+                  .map(([p]) => p),
+                grayscale,
+              },
+            });
+          }}
+        >
+          <label className="session-name-label">
+            What are you working on?
+            <input
+              autoFocus
+              required
+              maxLength={200}
+              placeholder="e.g. Edit the first cut"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          <label>
+            What would you like to accomplish?{" "}
+            <span className="optional">Optional</span>
+            <textarea
+              maxLength={2000}
+              placeholder="A specific result to work toward"
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+            />
+          </label>
+          <fieldset className="duration-field">
+            <legend>Time for this session</legend>
             <div className="duration-options">
               {[25, 45, 60, 90].map((n) => (
                 <button
                   type="button"
+                  aria-pressed={minutes === n}
                   className={minutes === n ? "selected" : ""}
                   key={n}
                   onClick={() => setMinutes(n)}
@@ -156,33 +221,39 @@ export default function FocusView({
                   min={1}
                   max={720}
                   step={1}
-                  value={minutes}
+                  value={minutes || ""}
                   onChange={(e) => setMinutes(Number(e.target.value))}
                 />
-                <small>custom min</small>
+                <small>Custom min</small>
               </label>
             </div>
-            <label className="check focus-grayscale-option">
-              <input
-                type="checkbox"
-                checked={grayscale}
-                onChange={(e) => setGrayscale(e.target.checked)}
-              />
-              <span>
-                <strong>Make the screen black &amp; white</strong>
-                <small>
-                  Color returns when you pause or end the session.
-                </small>
+          </fieldset>
+          <label className="check focus-grayscale-option">
+            <Blend size={20} aria-hidden="true" />
+            <span>
+              <strong>Black &amp; white screen</strong>
+              <small>Color returns when you pause or end.</small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={grayscale}
+              onChange={(e) => setGrayscale(e.target.checked)}
+            />
+          </label>
+          <details className="focus-rules">
+            <summary>
+              Application rules{" "}
+              <span className="muted">
+                {Object.values(rules).filter((v) => v !== "default").length ||
+                  "Optional"}
               </span>
-            </label>
-            <details>
-              <summary>
-                Application rules <span className="muted">Optional</span>
-              </summary>
-              <p className="footnote muted">
-                Productive apps count as focused by default. Override an app for
-                this session. Reminders never block your applications.
-              </p>
+            </summary>
+            <p className="footnote muted">
+              Choose which apps support this session. Distracting apps trigger a
+              reminder; they are never blocked.
+            </p>
+            <div className="rules-list">
               {data.apps.length ? (
                 data.apps.map((a) => (
                   <label className="rule" key={a.process}>
@@ -202,62 +273,97 @@ export default function FocusView({
                 ))
               ) : (
                 <p className="muted">
-                  Apps appear after they have been observed.
+                  Use an app while tracking is on to see it here.
                 </p>
               )}
-            </details>
+            </div>
+          </details>
+          <div className="focus-submit">
             <button
-              className="primary wide"
+              className="primary"
               disabled={
                 busy ||
                 !connected ||
                 !data.settings.tracking_enabled ||
-                !name.trim()
+                !name.trim() ||
+                !validDuration
               }
             >
-              <Play size={15} fill="currentColor" />
+              <Play size={16} fill="currentColor" />
               {busy ? "Starting…" : "Start Focus"}
-              <ArrowRight size={16} />
             </button>
-            {!data.settings.tracking_enabled && (
-              <p className="footnote muted">
-                Resume tracking to start a focus session.
-              </p>
-            )}
-          </form>
-        </section>
-        <aside className="focus-aside">
-          <div className="orbit">
-            <div />
-            <Target size={36} />
+            <span>
+              {!connected
+                ? "Available in the desktop app"
+                : !data.settings.tracking_enabled
+                  ? "Resume tracking to start"
+                  : "One task. Time set aside."}
+            </span>
           </div>
-          <h2>
-            Protect the time
-            <br />
-            that matters.
-          </h2>
-          <p>
-            A focus session connects your intention to your actual activity.
-            You’ll see what helped, what interrupted, and how it went.
-          </p>
-          <div className="quiet-note">
-            Your timer and tracking live in the desktop app. Closing this window
-            keeps your session going in the tray.
-          </div>
-        </aside>
-      </div>
-      <section className="panel">
-        <div className="panel-heading">
-          <h2>Session history</h2>
-          <span className="muted">{data.focuses.length} sessions</span>
-        </div>
-        <Sessions
-          focuses={data.focuses
-            .filter((f) => f.status !== "running")
-            .slice(0, 30)}
-          onSelect={onSelect}
-        />
+        </form>
       </section>
-    </>
+      <aside className="session-plan">
+        <h2>Your session</h2>
+        <div className="plan-duration">
+          <strong>{validDuration ? minutes : "—"}</strong>
+          <span>minutes of focus</span>
+        </div>
+        <h3>{name.trim() || "A little room for your next task"}</h3>
+        {goal.trim() && <p className="plan-goal">{goal}</p>}
+        <ul className="plan-details">
+          <li>
+            <Clock3 size={16} />
+            <span>
+              {validDuration
+                ? `Finish around ${new Date(Date.now() + minutes * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+                : "Choose 1–720 minutes"}
+            </span>
+          </li>
+          <li>
+            <Blend size={16} />
+            <span>
+              {grayscale
+                ? "Screen turns black & white"
+                : "Screen stays in color"}
+            </span>
+          </li>
+          <li>
+            <Monitor size={16} />
+            <span>A small timer follows when minimized</span>
+          </li>
+          <li>
+            <Check size={16} />
+            <span>Review your progress when you finish</span>
+          </li>
+        </ul>
+        {last && (
+          <button
+            className="reuse-session"
+            type="button"
+            onClick={() => {
+              setName(last.name);
+              setGoal(last.goal);
+              setMinutes(
+                Math.max(1, Math.min(720, Math.round(last.planned / 60000))),
+              );
+              setRules(
+                Object.fromEntries([
+                  ...last.allowed.map((p) => [p, "allowed"]),
+                  ...last.distracting.map((p) => [p, "distracting"]),
+                ]),
+              );
+            }}
+          >
+            <RotateCcw size={16} />
+            <span>
+              Use last session<small>{last.name}</small>
+            </span>
+          </button>
+        )}
+        <button className="text-button review-history-link" onClick={onReview}>
+          Review past sessions
+        </button>
+      </aside>
+    </div>
   );
 }

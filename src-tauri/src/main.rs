@@ -289,18 +289,12 @@ fn main() {
             let resume = MenuItem::with_id(app, "resume", "Resume Tracking", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Focus Tracker", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &focus, &pause, &resume, &quit])?;
-            let mut rgba = vec![0u8; 32 * 32 * 4];
-            for y in 0..32i32 {
-                for x in 0..32i32 {
-                    let i = ((y * 32 + x) * 4) as usize;
-                    let d = (x - 16).pow(2) + (y - 16).pow(2);
-                    if (55..190).contains(&d) {
-                        rgba[i..i + 4].copy_from_slice(&[185, 226, 143, 255]);
-                    }
-                }
-            }
+            let icon = app
+                .default_window_icon()
+                .cloned()
+                .ok_or_else(|| std::io::Error::other("Application icon is missing"))?;
             TrayIconBuilder::with_id("tracker")
-                .icon(tauri::image::Image::new_owned(rgba, 32, 32))
+                .icon(icon)
                 .tooltip("Focus Tracker — local and private")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -367,6 +361,9 @@ fn main() {
                 let mut last_color_error: Option<String> = None;
                 let mut last_mini_error: Option<String> = None;
                 loop {
+                    if platform::activation_requested() {
+                        show(&handle, "Today");
+                    }
                     let state = handle.state::<State>();
                     // Do not call event-loop APIs while holding app state. The UI
                     // may simultaneously be waiting for this lock via IPC.

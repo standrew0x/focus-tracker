@@ -19,9 +19,14 @@ export const colors = [
   "#8dbcb0",
   "#b7bab6",
 ];
+const outcomeLabels: Record<string, string> = {
+  yes: "Goal reached",
+  partially: "Partial progress",
+  no: "Not reached",
+};
 export function Empty({
-  title = "A little time, a clearer picture.",
-  text = "Your activity will appear here as you use your computer.",
+  title = "No activity yet",
+  text = "Use your computer with tracking on to see your activity here.",
 }: {
   title?: string;
   text?: string;
@@ -204,7 +209,7 @@ export function Timeline({
     </>
   ) : (
     <Empty
-      title="Your day, as it happens."
+      title="No activity in this range"
       text="Application switches and idle periods will form a timeline here."
     />
   );
@@ -225,6 +230,7 @@ export function Sessions({
           </span>
           <span className="app-name">
             {f.name}
+            {f.goal && <small className="session-goal">{f.goal}</small>}
             <small>
               {new Date(f.start).toLocaleDateString([], {
                 month: "short",
@@ -233,6 +239,9 @@ export function Sessions({
               · {time(f.start)} · {f.status}
             </small>
           </span>
+          <span className={`session-outcome ${f.goal_status || "unreviewed"}`}>
+            {outcomeLabels[f.goal_status] ?? "Reflect"}
+          </span>
           <span>{duration(f.elapsed)}</span>
           <ChevronRight size={16} />
         </button>
@@ -240,8 +249,8 @@ export function Sessions({
     </div>
   ) : (
     <Empty
-      title="Make room for your first focus session."
-      text="Choose an intention, set a timer, and give one thing your attention."
+      title="No focus sessions yet"
+      text="Start a session in Focus. Your progress and reflections will appear here."
     />
   );
 }
@@ -258,14 +267,6 @@ export function FocusSummary({
   const score = focusScore(s.focused, focus.elapsed, s.switches, focus.penalty);
   return (
     <>
-      <div className="summary-score">
-        <span className="eyebrow">FOCUS SCORE</span>
-        <strong>
-          {Math.round(score)}
-          <small>%</small>
-        </strong>
-        <p>of your observed session was focused</p>
-      </div>
       <div className="summary-grid">
         {[
           ["Observed duration", duration(focus.elapsed)],
@@ -281,8 +282,14 @@ export function FocusSummary({
           </div>
         ))}
       </div>
+      <div className="summary-score">
+        <span>Focus score</span>
+        <strong>{Math.round(score)}%</strong>
+      </div>
       <p className="footnote muted">
-        Focused ÷ observed time × 100
+        Based on time in apps classified as productive or allowed for this
+        session. It does not measure the quality of your work. Focused ÷
+        observed time × 100
         {focus.penalty > 0
           ? `, minus ${focus.penalty} points per switch after 10 (capped at 20 points)`
           : ". No switch penalty"}
@@ -300,14 +307,16 @@ export function FocusSummary({
 export function StartButton({
   onClick,
   disabled = false,
+  running = false,
 }: {
   onClick: () => void;
   disabled?: boolean;
+  running?: boolean;
 }) {
   return (
     <button className="primary" disabled={disabled} onClick={onClick}>
       <Play size={15} fill="currentColor" />
-      Start Focus Session
+      {running ? "Return to session" : "Start Focus Session"}
     </button>
   );
 }

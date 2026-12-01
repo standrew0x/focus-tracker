@@ -7,6 +7,7 @@ pub fn now() -> i64 {
 mod native {
     use super::*;
     use std::ffi::c_void;
+    use std::sync::OnceLock;
     type Handle = *mut c_void;
     #[repr(C)]
     struct LastInput {
@@ -33,9 +34,6 @@ mod native {
             needed: *mut u32,
         ) -> i32;
         fn CloseDesktop(desktop: Handle) -> i32;
-        fn FindWindowW(class: *const u16, title: *const u16) -> Handle;
-        fn ShowWindow(window: Handle, command: i32) -> i32;
-        fn SetForegroundWindow(window: Handle) -> i32;
     }
     #[link(name = "Magnification")]
     extern "system" {
@@ -140,24 +138,52 @@ mod native {
         fn GetTickCount64() -> u64;
         fn CreateMutexW(attributes: *const c_void, owner: i32, name: *const u16) -> Handle;
         fn GetLastError() -> u32;
+        fn CreateEventW(
+            attributes: *const c_void,
+            manual_reset: i32,
+            initial_state: i32,
+            name: *const u16,
+        ) -> Handle;
+        fn SetEvent(event: Handle) -> i32;
+        fn WaitForSingleObject(object: Handle, milliseconds: u32) -> u32;
+    }
+    fn instance_name() -> &'static str {
+        if cfg!(feature = "test-instance") {
+            "Local\\FocusTrackerDesktop-stress-test"
+        } else {
+            "Local\\FocusTrackerDesktop-0.1"
+        }
+    }
+    fn activation_event() -> Handle {
+        static EVENT: OnceLock<usize> = OnceLock::new();
+        *EVENT.get_or_init(|| {
+            let name: Vec<u16> = format!("{}-activate", instance_name())
+                .encode_utf16()
+                .chain(Some(0))
+                .collect();
+            // An auto-reset event also retains a launch request received while
+            // the resident app is still starting. Keep it for the process lifetime.
+            unsafe { CreateEventW(std::ptr::null(), 0, 0, name.as_ptr()) as usize }
+        }) as Handle
+    }
+    pub fn activation_requested() -> bool {
+        let event = activation_event();
+        !event.is_null() && unsafe { WaitForSingleObject(event, 0) == 0 }
     }
     pub fn single_instance() -> bool {
         unsafe {
-            let instance_name = if cfg!(feature = "test-instance") {
-                "Local\\FocusTrackerDesktop-stress-test"
-            } else {
-                "Local\\FocusTrackerDesktop-0.1"
-            };
-            let name: Vec<u16> = instance_name.encode_utf16().chain(Some(0)).collect();
+            let activation = activation_event();
+            let name: Vec<u16> = instance_name().encode_utf16().chain(Some(0)).collect();
             let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
             // Keep the kernel mutex alive for the lifetime of this process.
             if !handle.is_null() && GetLastError() == 183 {
-                let title: Vec<u16> = "Focus Tracker".encode_utf16().chain(Some(0)).collect();
-                let window = FindWindowW(std::ptr::null(), title.as_ptr());
-                if !window.is_null() {
-                    ShowWindow(window, 9);
-                    SetForegroundWindow(window);
+                // The resident app must restore its window through Tauri. Raw
+                // ShowWindow bypasses Tao's visibility flag: a reopened window
+                // can then remain visible when hide() is requested again.
+                if !activation.is_null() {
+                    SetEvent(activation);
                 }
+                CloseHandle(handle);
                 return false;
             }
             !handle.is_null()
@@ -230,6 +256,11 @@ mod native {
     }
     pub fn set_startup(enabled: bool) -> Result<(), String> {
         use winreg::{enums::*, RegKey};
+        let value_name = if cfg!(feature = "test-instance") {
+            "FocusTrackerStressTest"
+        } else {
+            "FocusTracker"
+        };
         let key = RegKey::predef(HKEY_CURRENT_USER)
             .open_subkey_with_flags(
                 "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
@@ -238,13 +269,10 @@ mod native {
             .map_err(|e| e.to_string())?;
         if enabled {
             let path = std::env::current_exe().map_err(|e| e.to_string())?;
-            key.set_value(
-                "FocusTracker",
-                &format!("\"{}\" --background", path.display()),
-            )
-            .map_err(|e| e.to_string())
+            key.set_value(value_name, &format!("\"{}\" --background", path.display()))
+                .map_err(|e| e.to_string())
         } else {
-            match key.delete_value("FocusTracker") {
+            match key.delete_value(value_name) {
                 Ok(()) => Ok(()),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
                 Err(e) => Err(e.to_string()),
@@ -267,6 +295,10 @@ pub fn sample(_: bool) -> Observation {
 #[cfg(not(windows))]
 pub fn single_instance() -> bool {
     true
+}
+#[cfg(not(windows))]
+pub fn activation_requested() -> bool {
+    false
 }
 #[cfg(not(windows))]
 pub fn set_startup(_: bool) -> Result<(), String> {

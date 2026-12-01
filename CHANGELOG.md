@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 � 2026-11-05
+
+- Reworked Today around starting or returning to a session, with compact daily progress and activity totals.
+- Refined the sage and charcoal theme, Windows-native typography, navigation hierarchy, light mode and narrow layouts.
+- Added a session setup preview, reuse of the last session, clearer duration validation, and a quiet progress dial during focus.
+- Added confirmation before ending a session and grouped Settings into General, Tracking & privacy, and Data, with appearance preview and save feedback.
+- Kept tracking controls visible at the bottom and added a useful no-match state for application search.
+- Preserved the Orbit icon, local-only data handling, native close/reopen fix and compact timer.
+
+## 0.1.4 — 2026-10-16
+
+- Replaced the target-ring branding with the selected sage-green Orbit icon across the app, Windows icon, and system tray.
+- Fixed the main window staying visible after closing it, reopening the executable, and closing it again. Relaunch requests now restore the existing window through Tauri so its visibility state stays synchronized.
+- Simplified the workspace to Today, Focus, and Review, with app classification and settings under Preferences.
+- Combined session history, time breakdowns, and the timeline in Review. Goal outcomes lead session reflections; the app-based focus score is available in optional details.
+
 ## 0.1.3 — 2026-09-22
 
 - Added a compact, movable focus timer that appears when the main window is minimized or sent to the tray during a session.
