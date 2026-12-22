@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import BrandMark from "./BrandMark";
 import { Download, Shield, Trash2, Check } from "lucide-react";
 import type { Settings, Snapshot } from "./types";
 type Run = (
@@ -82,18 +81,16 @@ export function SettingsView({
               hidden={section !== "General"}
             >
               <label>
-                Daily focus target <span className="muted">hours</span>
+                Daily focus target <span className="muted">minutes</span>
                 <input
                   type="number"
-                  min={0.1}
-                  max={24}
-                  step={0.1}
-                  value={s.daily_focus_target / 3600000}
+                  min={1}
+                  max={1440}
+                  step={1}
+                  value={s.daily_focus_target / 60_000}
                   onChange={(e) =>
                     update({
-                      daily_focus_target: Math.round(
-                        Number(e.target.value) * 3600000,
-                      ),
+                      daily_focus_target: Number(e.target.value) * 60_000,
                     })
                   }
                 />
@@ -320,180 +317,6 @@ export function SettingsView({
           </section>
         </div>
       </div>
-    </div>
-  );
-}
-export function Onboarding({
-  settings,
-  onStart,
-}: {
-  settings: Settings;
-  onStart: (s: Settings) => Promise<void>;
-}) {
-  const [step, setStep] = useState(0),
-    [s, setS] = useState(settings),
-    [busy, setBusy] = useState(false);
-  const titles = [
-    "Understand your time.",
-    "Activity, with privacy.",
-    "Make room for focused work.",
-    "A pause is part of the day.",
-    "Ready when you are.",
-  ];
-  return (
-    <div className="onboarding-backdrop">
-      <section
-        className="onboarding panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Welcome to Focus Tracker"
-      >
-        <BrandMark large />
-        <span className="eyebrow">Welcome to Focus Tracker</span>
-        <h1>{titles[step]}</h1>
-        {step === 0 ? (
-          <p>
-            See where your time goes, and protect the time that matters. A calm,
-            private space for a more intentional day.
-          </p>
-        ) : step === 1 ? (
-          <>
-            <p>
-              We measure the application in the foreground and how long since
-              your last input. Only foreground use counts.
-            </p>
-            <div className="privacy-note">
-              <Shield size={24} />
-              <span>
-                No keystrokes. No screenshots.
-                <br />
-                No clipboard. No cloud uploads.
-                <br />
-                Window titles are off by default.
-              </span>
-            </div>
-            <p className="footnote muted">
-              Tracking starts only when you finish this setup. You can pause it
-              at any time.
-            </p>
-          </>
-        ) : step === 2 ? (
-          <>
-            <p>How much focused work would you like to complete each day?</p>
-            <div className="duration-options">
-              {[2, 3, 4, 5].map((h) => (
-                <button
-                  key={h}
-                  className={
-                    s.daily_focus_target === h * 3600000 ? "selected" : ""
-                  }
-                  onClick={() =>
-                    setS({ ...s, daily_focus_target: h * 3600000 })
-                  }
-                >
-                  {h}
-                  <small>hours</small>
-                </button>
-              ))}
-            </div>
-            <label>
-              Custom daily target (hours)
-              <input
-                type="number"
-                min={0.1}
-                max={24}
-                step={0.1}
-                value={s.daily_focus_target / 3600000}
-                onChange={(e) =>
-                  setS({
-                    ...s,
-                    daily_focus_target: Number(e.target.value) * 3600000,
-                  })
-                }
-              />
-            </label>
-          </>
-        ) : step === 3 ? (
-          <>
-            <p>
-              After this much time without mouse or keyboard activity, new time
-              is recorded as idle.
-            </p>
-            <label>
-              Idle threshold (minutes)
-              <input
-                type="number"
-                min={1}
-                max={60}
-                value={s.idle_threshold / 60000}
-                onChange={(e) =>
-                  setS({ ...s, idle_threshold: Number(e.target.value) * 60000 })
-                }
-              />
-            </label>
-            <p className="footnote muted">
-              The threshold is a grace period. Lock and sleep gaps are excluded.
-            </p>
-          </>
-        ) : (
-          <>
-            <p>
-              Focus Tracker can launch quietly in the system tray when you sign
-              in to Windows.
-            </p>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={s.startup_enabled}
-                onChange={(e) =>
-                  setS({ ...s, startup_enabled: e.target.checked })
-                }
-              />
-              Launch automatically with Windows
-            </label>
-            <p className="footnote muted">
-              Close the window to keep tracking in the tray. Choose Quit in the
-              tray menu to stop the app.
-            </p>
-          </>
-        )}
-        <div className="onboarding-footer">
-          <span className="step-dots">
-            {titles.map((_, i) => (
-              <i className={i === step ? "selected" : ""} key={i} />
-            ))}
-          </span>
-          <div className="row">
-            {step > 0 && (
-              <button className="ghost" onClick={() => setStep(step - 1)}>
-                Back
-              </button>
-            )}
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={async () => {
-                if (step < 4) {
-                  setStep(step + 1);
-                  return;
-                }
-                setBusy(true);
-                try {
-                  await onStart({
-                    ...s,
-                    onboarded: true,
-                    tracking_enabled: true,
-                  });
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {step < 4 ? "Continue" : busy ? "Starting…" : "Start Tracking"}
-            </button>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

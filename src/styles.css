@@ -1486,64 +1486,170 @@ summary > .muted {
   z-index: 40;
 }
 .onboarding {
-  width: 550px;
-  padding: 36px;
-  box-shadow: var(--shadow);
+  width: min(860px, 100%);
   margin: 0;
-  min-height: 450px;
-  display: flex;
-  flex-direction: column;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
   max-height: 90vh;
   overflow: auto;
+  box-shadow: var(--shadow);
 }
-.onboarding h1 {
-  font-size: 30px;
-  letter-spacing: -0.9px;
-  margin: 20px 0;
+.setup-main {
+  min-height: 410px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
 }
-.onboarding > p {
+.setup-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.setup-progress {
+  display: flex;
+  gap: 6px;
+  margin: 22px 0 18px;
+}
+.setup-progress i {
+  height: 3px;
+  flex: 1;
+  border-radius: 4px;
+  background: var(--border);
+}
+.setup-progress i.reached {
+  background: var(--accent);
+}
+.setup-heading > span {
+  font-size: 12px;
+}
+.setup-heading h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 6px 0 10px;
+}
+.setup-heading h1:focus {
+  outline: none;
+}
+.setup-main > p {
   color: var(--muted);
+  margin-bottom: 14px;
+}
+.setup-privacy {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  border-radius: 8px;
+  background: var(--accent-dark);
+  padding: 15px;
   font-size: 13px;
 }
-.onboarding .duration-options {
-  margin-top: 16px;
+.setup-privacy svg {
+  color: var(--accent);
+  flex: none;
+}
+.setup-privacy p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+.setup-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.setup-targets button {
+  min-height: 42px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-color: var(--border);
+}
+.setup-targets button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-dark);
+  border-color: var(--accent);
+}
+.setup-custom {
+  margin-bottom: 0;
+}
+.setup-custom input {
+  max-width: 160px;
+}
+.setup-startup {
+  padding: 12px 0;
+  border-block: 1px solid var(--border);
+  margin: 0 0 12px;
+}
+.setup-startup small {
+  margin-top: 2px;
+}
+.setup-tray {
+  font-size: 12px;
 }
 .onboarding-footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-top: auto;
-  padding-top: 32px;
+  padding-top: 22px;
 }
-.step-dots {
+.setup-actions {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-left: auto;
 }
-.step-dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--border);
+.setup-guide {
+  padding: 34px 25px;
+  background: var(--sidebar);
+  border-left: 1px solid var(--border);
 }
-.step-dots i.selected {
-  background: var(--accent);
-  width: 18px;
-  border-radius: 5px;
+.setup-guide h2 {
+  font-size: 14px;
+  margin: 0 0 25px;
 }
-.privacy-note {
-  padding: 20px;
-  display: flex;
-  gap: 18px;
-  background: var(--accent-dark);
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.9;
+.setup-guide dl {
+  margin: 0;
+}
+.setup-guide dl > div {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 4px 10px;
+  margin-bottom: 22px;
+}
+.setup-guide svg {
   color: var(--accent);
-  margin: 5px 0 17px;
+  grid-row: span 2;
 }
-.privacy-note svg {
-  flex: none;
-  margin-top: 4px;
+.setup-guide dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+.setup-guide dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.setup-target-summary {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin: 30px 0 0;
+}
+.setup-target-summary strong {
+  display: block;
+  color: var(--accent);
+  font-size: 25px;
+}
+.setup-target-summary span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.setup-error {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
 }
 .hour-chart {
   display: flex;
@@ -2400,8 +2506,14 @@ nav button.active {
     padding: 12px;
   }
   .onboarding {
-    padding: 24px;
-    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-guide {
+    display: none;
+  }
+  .setup-main {
+    min-height: 0;
+    padding: 22px;
   }
   .outcomes {
     gap: 8px;

@@ -25,6 +25,7 @@ import {
   empty,
   defaults,
   type Snapshot,
+  type Settings,
   type Focus,
   type Slice,
 } from "./types";
@@ -53,7 +54,8 @@ import {
 import FocusView from "./FocusView";
 import BrandMark from "./BrandMark";
 import MiniTimer from "./MiniTimer";
-import { Onboarding, SettingsView } from "./SettingsView";
+import { SettingsView } from "./SettingsView";
+import Onboarding from "./Onboarding";
 
 const nav = [
   { name: "Today", icon: LayoutDashboard },
@@ -116,6 +118,7 @@ function Workspace() {
     [notes, setNotes] = useState(""),
     [palette, setPalette] = useState(false),
     [pauseMenu, setPauseMenu] = useState(false);
+  const needsSetup = desktop && data !== empty && !data.settings.onboarded;
   const today = dayStart(),
     tomorrow = addDays(today, 1),
     [start, end] = range(preset, from, to),
@@ -133,13 +136,15 @@ function Workspace() {
     queryEnd = Math.max(tomorrow, pageUsesRange && validRange ? end : tomorrow);
   const query = useRef({ start: queryStart, end: queryEnd });
   const refreshInFlight = useRef(false);
+  const setupRevision = useRef(0);
   query.current = { start: queryStart, end: queryEnd };
   const refresh = useCallback(async () => {
     if (!desktop || refreshInFlight.current) return;
     refreshInFlight.current = true;
+    const revision = setupRevision.current;
     try {
       const result = await invoke<Snapshot>("snapshot", query.current);
-      setData(result);
+      if (revision === setupRevision.current) setData(result);
       setLoaded(true);
     } catch (e) {
       setError(String(e));
@@ -213,7 +218,7 @@ function Workspace() {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
-        setPalette((p) => !p);
+        if (!needsSetup) setPalette((p) => !p);
       }
       if (e.key === "Escape") {
         setPalette(false);
@@ -222,11 +227,11 @@ function Workspace() {
         setPauseMenu(false);
       }
       if (e.key === "Tab") {
-        const modal = document.querySelector('[role="dialog"]');
+        const modal = document.querySelector('[aria-modal="true"]');
         if (modal) {
           const inputs = Array.from(
             modal.querySelectorAll<HTMLElement>(
-              'button:not(:disabled),input,select,textarea,[tabindex="0"]',
+              'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
             ),
           ).filter((e) => e.offsetParent !== null);
           const first = inputs[0],
@@ -251,7 +256,7 @@ function Workspace() {
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, []);
+  }, [needsSetup]);
   const rows = useMemo(
     () => (validRange ? clip(data.slices, start, end) : []),
     [data.slices, start, end, validRange],
@@ -349,7 +354,7 @@ function Workspace() {
   );
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <aside className="sidebar" inert={needsSetup}>
         <div className="brand">
           <BrandMark />
           <span>
@@ -415,11 +420,11 @@ function Workspace() {
             <span>Stored only on this device</span>
           </div>
           <div className="version">
-            Focus Tracker <span>v0.2.0</span>
+            Focus Tracker <span>v0.3.0</span>
           </div>
         </div>
       </aside>
-      <main>
+      <main inert={needsSetup}>
         <div className="topbar">
           <span>
             {page === "Apps" || page === "Settings"
@@ -906,15 +911,27 @@ function Workspace() {
           </button>
         </div>
       )}
-      {loaded && desktop && !data.settings.onboarded && !error && (
+      {needsSetup && (
         <Onboarding
           settings={data.settings}
-          onStart={async (settings) => {
-            await run("save_settings", { settings });
+          onFinish={async (settings: Settings) => {
+            await invoke("save_settings", { settings });
+            setupRevision.current += 1;
+            setData((previous) => ({ ...previous, settings }));
+            setError("");
+            setPage("Today");
+            setPalette(false);
+            setPauseMenu(false);
+            void refresh();
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>(".next-focus button")
+                ?.focus(),
+            );
           }}
         />
       )}
-      {palette && (
+      {palette && !needsSetup && (
         <div className="modal-backdrop" onMouseDown={() => setPalette(false)}>
           <section
             className="palette panel"

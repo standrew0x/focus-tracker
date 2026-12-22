@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 — 2026-11-05
+## 0.3.0
+
+- First-run setup explains local activity tracking, sets a daily focus target and lets you choose when tracking begins.
+- Choose Start tracking or Explore first. Both save your setup. You can resume tracking from the bottom bar.
+- Choose a target preset or enter a custom number of minutes. Windows startup is optional.
+
+## 0.2.0 â€” 2026-11-05
 
 - Reworked Today around starting or returning to a session, with compact daily progress and activity totals.
 - Refined the sage and charcoal theme, Windows-native typography, navigation hierarchy, light mode and narrow layouts.

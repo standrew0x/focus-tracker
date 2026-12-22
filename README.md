@@ -2,19 +2,13 @@
 
 A Windows-first, local-only activity and focus tracker. Built with Rust, SQLite, Tauri 2, React and TypeScript. No accounts, telemetry, network services, screenshots, input hooks, or clipboard access.
 
-## Local build 0.2.0
-
-The redesigned local update is `release/focus-tracker_0.2.0_x64.exe`, with an installer at `release/Focus Tracker_0.2.0_x64-setup.exe`. Today puts the next session first; Focus has a live setup preview and progress dial; Settings is grouped into General, Tracking & privacy, and Data. The Orbit branding and close/reopen fix are preserved. Quit the currently running copy from its tray menu before opening the update. This build has not been committed, published, or installed over the existing app.
-
-See `UI_DESIGN.md` for the design decisions and `VERIFICATION.md` for test evidence.
-
 ## Download and install
 
-Download the Windows x64 installer from the [latest GitHub release](https://github.com/standrew0x/focus-tracker/releases/latest). Under **Assets**, select `Focus.Tracker_0.1.3_x64-setup.exe`; the source-code ZIP files are for developers.
+Download the Windows x64 installer from the [latest GitHub release](https://github.com/standrew0x/focus-tracker/releases/latest). Under **Assets**, choose the Windows x64 setup executable.
 
 1. Run the downloaded installer and follow the setup prompts.
 2. Open **Focus Tracker** from the Windows Start menu.
-3. Complete onboarding, choose your privacy settings, and consent to activity tracking.
+3. Review what the app records, set a daily focus target, and choose **Start tracking** or **Explore first**. You can resume tracking anytime from the bottom bar.
 4. Use the dashboard to review activity or start a session in the Focus view.
 
 No Node.js, Rust, or Git installation is required. This release is for x64 Windows PCs; macOS, Linux, and native ARM64 builds are not provided. The installer is not code-signed, so Windows may display an unknown-publisher or SmartScreen warning. Download only from this repository's release page and proceed only if you trust the app. Each release includes `SHA256SUMS.txt` to verify the installer.

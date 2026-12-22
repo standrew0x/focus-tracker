@@ -65,8 +65,8 @@ if (native) {
     "Uses a test profile without previous sessions",
   );
   if (!initial.settings.onboarded) {
-    for (let i = 0; i < 4; i++) await click("Continue");
-    await click("Start Tracking");
+    for (let i = 0; i < 2; i++) await click("Continue");
+    await click("Start tracking");
   }
   if (!initial.settings.tracking_enabled) await nativeCall("resume_tracking");
   await page.waitForFunction(() => !document.querySelector(".onboarding"));
